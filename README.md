@@ -5,6 +5,15 @@ Grado en Estadística Empresarial, Universidad Miguel Hernández de Elche, 2025.
 
 [Memoria completa (PDF)](memoria/TFG-Modulo-de-Lipschitz-Javier-Macia.pdf) · [Publicación en el repositorio de la UMH](https://dspace.umh.es/server/api/core/bitstreams/7e7241f1-c61c-4d48-8f1c-339094b4c777/content)
 
+## Qué hay en este repositorio
+
+| Contenido | Para quién |
+| --- | --- |
+| [TFG](#en-un-minuto): el módulo de Lipschitz del conjunto factible | Memoria y código del trabajo presentado |
+| [Segunda parte (borrador)](segunda-parte/README.md): cuánto se mueve la solución óptima | Lectura matemática, sin revisión externa |
+| [Caso técnico: plan de medios por audiencias](casos/plan-medios-audiencias/README.md) | 8 canales y 23 restricciones, con datos simulados |
+| [Caso sencillo: presupuesto anual de medios](casos/presupuesto-medios/README.md) | El que acompaña a la web |
+
 ## En un minuto
 
 Una empresa calcula su plan de producción con unos datos: cuánta materia prima tiene, cuánto puede fabricar y qué pedidos debe servir. Si uno de esos datos cambia, el plan puede dejar de cumplir las condiciones.
@@ -50,9 +59,13 @@ Dos recortes pequeños que coinciden obligan a un ajuste mayor que cualquiera de
 
 Los módulos de ejemplos distintos no se comparan entre sí, porque cada uno tiene sus unidades.
 
-## Un caso más completo: presupuesto anual de medios
+## Dos casos aplicados
 
-[¿Cuánto aguanta un presupuesto de medios?](casos/presupuesto-medios/README.md) reparte 1,79 millones de euros entre cinco canales y cuatro trimestres. Usa rentabilidades publicadas por canal y calcula cuánto hay que cambiar si recortan el presupuesto, sube un mínimo o las rentabilidades están mal estimadas. Es un desarrollo posterior al TFG.
+Son desarrollos posteriores al TFG y no forman parte de la memoria.
+
+**Caso técnico.** [Plan de medios por audiencias](casos/plan-medios-audiencias/README.md) reparte impresiones entre 8 canales al mínimo coste, con 23 restricciones y datos simulados. Calcula el plan válido más cercano y el nuevo óptimo, los módulos con pesos, el recorrido paramétrico, las regiones críticas, un certificado de infactibilidad y la frontera entre coste y movimiento.
+
+**Caso sencillo.** [Optimizar un presupuesto de medios](casos/presupuesto-medios/README.md) reparte 1,79 millones de euros entre cinco canales. Modeliza el beneficio de cada uno con su curva de saturación, busca el reparto que más gana y calcula de dónde quitar si recortan el presupuesto. Es el caso que acompaña a la web.
 
 ## Vocabulario
 
@@ -98,7 +111,9 @@ comprobar             % verifica los resultados de la memoria y de los ejemplos
 | `matlab/ejemplo_alcance.m` | Ejemplo sencillo: campaña con alcance mínimo |
 | `matlab/comprobar.m` | Comprobación de resultados, con 300 cambios al azar en los límites |
 | `matlab/dibujar_figura.m` | Genera la figura de esta página |
-| `casos/presupuesto-medios/` | Caso de presupuesto de medios, con sus datos, código y comprobaciones |
+| `casos/plan-medios-audiencias/` | Caso técnico: plan de medios por audiencias, con datos simulados, código, figuras y comprobaciones |
+| `casos/presupuesto-medios/` | Caso sencillo de presupuesto de medios, con sus datos, código y comprobaciones |
+| `segunda-parte/` | Borrador sobre la solución óptima: texto, código y figura |
 | `memoria/` | Memoria del TFG en PDF |
 
 El código de la fábrica y del ejemplo teórico es una versión ordenada del que aparece en la memoria y da los mismos resultados.

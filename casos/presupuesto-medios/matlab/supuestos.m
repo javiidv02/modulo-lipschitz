@@ -18,11 +18,9 @@ function s = supuestos()
     % FUENTE: inversión anual media por marca (libras)
     s.mediaMarca = 1.8e9/141;
 
-    % HIPÓTESIS: límites de negocio, como parte del gasto del año pasado
-    s.variacion  = 0.30;    % cada canal, entre -30 % y +30 % anual
-    s.contratoTV = 0.90;    % televisión: al menos el 90 %, por contrato
-    s.topeTrim   = 0.40;    % ningún trimestre supera el 40 % del total
-    s.presencia  = 0.50;    % cada trimestre, al menos la mitad que un año antes
+    % HIPÓTESIS: ningún canal se aleja más de un 30 % del reparto de partida.
+    % Más lejos, la curva no está respaldada por datos.
+    s.variacion  = 0.30;
 
     s.margen     = 0.40;    % HIPÓTESIS: solo para traducir beneficio a ROAS
     s.errorRoi   = [0.20 0.40];  % HIPÓTESIS: error típico de cada rentabilidad

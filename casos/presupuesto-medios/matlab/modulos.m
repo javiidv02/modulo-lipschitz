@@ -1,5 +1,5 @@
 function m = modulos(p, r)
-%MODULOS  Sensibilidad del reparto r a los límites de negocio p.b.
+%MODULOS  Sensibilidad del reparto r a los límites A*x <= b.
 %
 %   factible: módulo de Lipschitz del conjunto de repartos válidos (TFG),
 %             1 / d(0, conv{a_i activas}).

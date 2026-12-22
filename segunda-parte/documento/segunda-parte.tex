@@ -1,0 +1,281 @@
+\documentclass[12pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern,microtype}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage[margin=2.6cm]{geometry}
+\usepackage{booktabs,array}
+\usepackage{tikz}
+\usepackage[hidelinks]{hyperref}
+\definecolor{azul}{RGB}{44,82,127}
+\definecolor{naranja}{RGB}{180,83,31}
+
+\newtheorem{teorema}{Teorema}
+\newtheorem{proposicion}[teorema]{Proposición}
+\newtheorem{corolario}[teorema]{Corolario}
+\theoremstyle{definition}
+\newtheorem{definicion}[teorema]{Definición}
+\newtheorem{ejemplo}[teorema]{Ejemplo}
+\newtheorem{observacion}[teorema]{Observación}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\F}{\mathcal{F}}
+\newcommand{\Sol}{\mathcal{S}}
+\newcommand{\bb}{\bar b}
+\newcommand{\cc}{\bar c}
+\newcommand{\xx}{\bar x}
+\newcommand{\M}{\mathcal{M}}
+\DeclareMathOperator{\lip}{lip}
+\DeclareMathOperator{\clm}{clm}
+\DeclareMathOperator{\conv}{conv}
+\DeclareMathOperator{\cone}{cone}
+\DeclareMathOperator{\fin}{end}
+\DeclareMathOperator{\intr}{int}
+\DeclareMathOperator{\dom}{dom}
+\DeclareMathOperator{\bd}{bd}
+\newcommand{\norm}[1]{\lVert #1\rVert}
+
+% Nombres en español sin depender de babel-spanish
+\renewcommand{\abstractname}{Resumen}
+\renewcommand{\refname}{Bibliografía}
+\renewcommand{\figurename}{Figura}
+\renewcommand{\proofname}{Demostración}
+\hyphenpenalty=10000 \exhyphenpenalty=10000 \emergencystretch=3em
+
+\title{\bfseries El módulo de Lipschitz de la solución óptima\\[4pt]
+\normalsize Segunda parte de «El módulo de Lipschitz en la programación lineal»}
+\author{Javier Maciá Davó}
+\date{Borrador de trabajo, 22 de diciembre de 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\noindent La primera parte midió cuánto se mueve el \emph{conjunto factible} cuando cambian los límites de un problema lineal. Aquí se mide cuánto se mueve la \emph{solución óptima}, en tres situaciones: cambian solo los límites, cambian solo los costes, o cambian ambos. La respuesta es muy distinta en cada una. Con los costes fijos el movimiento siempre está acotado; con los límites fijos la solución o no se mueve o salta; y con ambos libres solo hay estabilidad bajo la condición de Nürnberger. Se incluyen fórmulas basadas en los datos nominales, su programación en MATLAB y su lectura en el ejemplo de la fábrica.
+\end{abstract}
+
+\begin{center}
+\fbox{\begin{minipage}{.93\textwidth}
+\textbf{Aviso.} Borrador sin revisión externa. La demostración de la proposición del caso~1 (proposición~\ref{p:caso1}) está pendiente de revisión por una persona especialista. Los teoremas de las referencias \cite{klatte} y \cite{argmin} se toman de citas en otros artículos.
+\end{minipage}}
+\end{center}
+
+\section{La pregunta}
+
+Se mantiene la notación de la primera parte. Para $A\in\R^{m\times n}$ fija, con filas $a_i'$, se considera
+\[
+\pi(c,b):\quad \text{minimizar } c'x \quad\text{sujeto a } Ax\le b,
+\]
+con conjunto factible $\F(b)$ y conjunto óptimo $\Sol(c,b)$. En $\R^n$ se usa la norma euclídea, tanto para $x$ como para $c$; en $\R^m$, la del máximo; y $\norm{(c,b)}=\max\{\norm{c},\norm{b}_\infty\}$.
+
+La primera parte calculó $\lip\F(\bb,\xx)=1/d(0,\conv\{a_i: i\in I\})$, donde $I$ son los índices activos en $\xx$. Ese número dice a qué distancia queda \emph{algún} plan válido. No dice dónde queda \emph{el mejor}. Los tres casos que faltan son:
+
+\begin{center}
+\begin{tabular}{@{}llll@{}}
+\toprule
+Caso & Qué queda fijo & Qué cambia & Aplicación \\
+\midrule
+1 & la función objetivo, $c=\cc$ & los límites $b$ & $\Sol_{\cc}(b)=\Sol(\cc,b)$\\
+2 & el conjunto factible, $b=\bb$ & los costes $c$ & $\Sol_{\bb}(c)=\Sol(c,\bb)$\\
+3 & nada (perturbaciones canónicas) & $c$ y $b$ & $\Sol(c,b)$\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+En ningún caso se fija la solución óptima, que es justamente lo que se quiere medir. El módulo se define como en la primera parte: para una multifunción $\Sol$ y un punto $(\bar y,\xx)$ de su grafo, $\lip\Sol(\bar y,\xx)$ es el ínfimo de las constantes $K$ tales que $d(x^2,\Sol(y^1))\le K\,\norm{y^2-y^1}$ para $y^1,y^2$ cercanos a $\bar y$ y $x^2\in\Sol(y^2)$ cercano a $\xx$. Vale $+\infty$ si no existe ninguna.
+
+\section{Herramientas}
+
+Se supone que $\xx\in\Sol(\cc,\bb)$ y que se cumple la \textbf{condición de Slater}: existe $x_0$ con $Ax_0<\bb$. Entonces $\F(b)\neq\emptyset$ para todo $b$ cercano a $\bb$. Por las condiciones KKT, $\xx$ es óptimo si y solo si es factible y $-\cc\in\cone\{a_i:i\in I\}$.
+
+\begin{definicion}[{\cite{hoffman,cuadratico}}]
+Sea $T=\{1,\dots,m\}$. Un conjunto $D\subset T$ es \emph{KKT minimal} si $-\cc\in\cone\{a_i:i\in D\}$ y ningún subconjunto propio de $D$ lo cumple. $\M$ denota la familia de los que están contenidos en $I$.
+\end{definicion}
+
+Son los grupos mínimos de restricciones que explican por qué $\xx$ es óptimo. Equivalen a los $D$ con filas linealmente independientes y $-\cc=\sum_{i\in D}\lambda_i a_i$ con todos los $\lambda_i>0$, que es como se calculan en el código. Por tanto, $|D|\le n$.
+
+\begin{definicion}[Condición de Nürnberger, NC]
+Se cumple la condición de Slater y todo $D\in\M$ tiene exactamente $n$ elementos.
+\end{definicion}
+
+\begin{definicion}[Calma]
+El \emph{módulo de calma} $\clm\Sol(\bar y,\xx)$ se define como el de Lipschitz, pero dejando fijo $y^1=\bar y$. Siempre $\clm\le\lip$.
+\end{definicion}
+
+Para un convexo $C$, sea $\fin C=\{u\in \operatorname{cl}C:\ \mu u\notin \operatorname{cl}C \text{ para todo } \mu>1\}$, la parte de $C$ «opuesta» al origen. Para $D\subset T$, sea $P_D(b)=\{x\in\F(b): a_i'x=b_i,\ i\in D\}$.
+
+\begin{teorema}[{\cite[Teorema 2 y Proposición 4]{hoffman}}]\label{t:calma}
+Sea $D$ KKT minimal. Si $P_D(b)\ne\emptyset$, entonces $\Sol_{\cc}(b)=P_D(b)$. Además, si $J$ son los índices activos en $x\in\Sol_{\cc}(b)$,
+\[
+\clm\Sol_{\cc}(b,x)=\max_{\substack{D\subset J\\ D\text{ KKT minimal}}}\ d\bigl(0,\fin\conv\{a_i,\,i\in J;\ -a_i,\,i\in D\}\bigr)^{-1}.
+\]
+\end{teorema}
+
+\section{Caso 1: costes fijos, cambian los límites}
+
+Se sabe desde los años ochenta que $\Sol_{\cc}$ es lipschitziana en todo su dominio, y \cite{hoffman} da la fórmula exacta de su mejor constante \emph{global}. El enunciado siguiente es la versión \emph{local}, en un punto concreto.
+
+\begin{proposicion}\label{p:caso1}
+Bajo la condición de Slater, $\lip\Sol_{\cc}(\bb,\xx)$ es siempre finito y
+\[
+\lip\Sol_{\cc}(\bb,\xx)=\max_{\substack{D\in\M\\ D\subset J\subset I}}\ d\bigl(0,\fin\conv\{a_i,\,i\in J;\ -a_i,\,i\in D\}\bigr)^{-1}.
+\]
+\end{proposicion}
+
+\begin{proof}
+Sea $\kappa$ el máximo de la derecha.
+
+\emph{($\ge$)} Dados $D\subset J\subset I$ con $D\in\M$, sea $b^\varepsilon_i=\bb_i$ si $i\in J$ y $b^\varepsilon_i=\bb_i+\varepsilon$ si $i\notin J$. En $b^\varepsilon$ el punto $\xx$ es factible, sus índices activos son $J$ y, como $D\subset J$, sigue siendo óptimo. Por el teorema \ref{t:calma}, el término asociado a $(D,J)$ no supera $\clm\Sol_{\cc}(b^\varepsilon,\xx)\le\lip\Sol_{\cc}(b^\varepsilon,\xx)$. Al tender $\varepsilon$ a $0$, por la definición de $\lip$ como límite superior, tampoco supera $\lip\Sol_{\cc}(\bb,\xx)$.
+
+\emph{($\le$)} Se adapta el argumento de \cite[Lema 2 y Teorema 4]{hoffman}. Sean $b^1,b^2$ cercanos a $\bb$ y $x^2\in\Sol_{\cc}(b^2)$ cercano a $\xx$. Por Slater, el segmento $[b^2,b^1]$ está en el dominio. Cada conjunto $\{b\in[b^2,b^1]:P_D(b)\ne\emptyset\}$, con $D$ minimal, es un intervalo cerrado, y entre todos cubren el segmento. Hay, pues, una partición finita $b^2=\beta^0,\beta^1,\dots,\beta^N=b^1$ tal que en cada tramo $\Sol_{\cc}=P_D$ para un mismo $D$, y ahí el grafo es convexo.
+
+En un tramo, sean $z\in\Sol_{\cc}(\beta^{k-1})$ e $y$ su proyección sobre $\Sol_{\cc}(\beta^{k})$. Para $\mu\in(0,1]$, el punto $y+\mu(z-y)$ pertenece a $\Sol_{\cc}(\beta^k+\mu(\beta^{k-1}-\beta^k))$ y su proyección sobre $\Sol_{\cc}(\beta^k)$ sigue siendo $y$. El cociente entre distancia y perturbación no depende de $\mu$; haciendo $\mu\to0$ resulta
+\[
+\norm{z-y}\le\clm\Sol_{\cc}(\beta^k,y)\,\norm{\beta^k-\beta^{k-1}}_\infty .
+\]
+Se empieza en $x^2$ y se encadenan los tramos. Como $\Sol_{\cc}$ es lipschitziana en su dominio, los puntos $y$ quedan tan cerca de $\xx$ como se quiera, y sus índices activos están contenidos en $I$. Por el teorema \ref{t:calma}, cada calma es a lo sumo $\kappa$. Sumando, $d(x^2,\Sol_{\cc}(b^1))\le\kappa\norm{b^2-b^1}_\infty$. La finitud es consecuencia de que el máximo es finito: $\fin C$ nunca contiene al origen y, para estos politopos, es una unión finita de caras, de modo que su distancia al origen es positiva.
+\end{proof}
+
+\begin{corolario}
+Si $\cc=0$, el único KKT minimal es $D=\emptyset$, $\Sol_0=\F$ y la fórmula se reduce a $1/d(0,\conv\{a_i:i\in I\})$, el teorema de la primera parte.
+\end{corolario}
+\begin{proof}
+Para todo $J$, $\fin\conv\{a_i:i\in J\}\subset\conv\{a_i:i\in I\}$, lo que da una desigualdad. Para la otra, sea $p\neq0$ el punto de $\conv\{a_i:i\in I\}$ más cercano al origen y $J=\{i\in I:a_i'p=\norm p^2\}$. Entonces $p\in\conv\{a_i:i\in J\}$, que está en el hiperplano $\{u: u'p=\norm p^2\}$, y por tanto $p$ está en su $\fin$.
+\end{proof}
+
+\section{Caso 2: límites fijos, cambian los costes}
+
+\begin{proposicion}\label{p:caso2}
+Si $\xx$ es la única solución óptima de $\pi(\cc,\bb)$, entonces $\lip\Sol_{\bb}(\cc,\xx)=0$. Si hay más de una, $\lip\Sol_{\bb}(\cc,\xx)=+\infty$.
+\end{proposicion}
+\begin{proof}
+\emph{Solución única.} Como $\F(\bb)$ es un poliedro, la unicidad equivale a $\cc'u>0$ para toda dirección factible $u\ne0$ en $\xx$. Esas direcciones unitarias forman un compacto, así que la desigualdad se mantiene para todo $c$ cercano a $\cc$. Luego $\Sol_{\bb}(c)=\{\xx\}$ alrededor de $\cc$.
+
+\emph{Varias soluciones.} Sea $y\in\Sol(\cc,\bb)$, $y\ne\xx$, y $c^\varepsilon=\cc+\varepsilon(\xx-y)$. Para $\varepsilon>0$ pequeño, $\Sol_{\bb}(c^\varepsilon)$ es el conjunto de minimizadores de $(\xx-y)'x$ sobre $\Sol(\cc,\bb)$, que no depende de $\varepsilon$. No contiene a $\xx$, porque $(\xx-y)'\xx-(\xx-y)'y=\norm{\xx-y}^2>0$. Así, $d(\xx,\Sol_{\bb}(c^\varepsilon))$ es una constante positiva (o $+\infty$ si el conjunto es vacío), mientras que $\norm{c^\varepsilon-\cc}\to0$.
+\end{proof}
+
+Con el conjunto factible quieto no hay término medio: la solución no se mueve, o salta. Por eso, en este caso, el módulo informa menos que el \textbf{margen de los costes}, es decir, cuánto puede cambiar $c$ antes del salto:
+\[
+\rho(\cc)=d\bigl(-\cc,\ \bd\cone\{a_i:i\in I\}\bigr)=\min_u \frac{\cc'u}{\norm u},
+\]
+donde $u$ recorre las aristas de $\F(\bb)$ que salen del vértice $\xx$, supuesto único óptimo. Es la versión, para cambios simultáneos en todos los costes, del análisis de sensibilidad clásico.
+
+\section{Caso 3: cambian los límites y los costes}
+
+\begin{teorema}[Cánovas, Klatte, López y Parra \cite{klatte}; Cánovas, Gómez-Senent y Parra \cite{argmin}]\label{t:caso3}
+$\lip\Sol((\cc,\bb),\xx)$ es finito si y solo si se cumple NC. En ese caso
+\[
+\lip\Sol((\cc,\bb),\xx)=\max_{D\in\M}\norm{A_D^{-1}},\qquad
+\norm{A_D^{-1}}=\max_{s\in\{-1,1\}^n}\norm{A_D^{-1}s},
+\]
+donde $A_D$ es la submatriz de $A$ con las filas de $D$.
+\end{teorema}
+
+\begin{proposicion}
+Si se cumple NC, $\lip\Sol_{\cc}(\bb,\xx)=\lip\Sol((\cc,\bb),\xx)$: permitir que cambien también los costes no aumenta el módulo.
+\end{proposicion}
+\begin{proof}
+La desigualdad $\le$ es inmediata, pues en el caso 1 hay menos perturbaciones. Para la otra, dado $D\in\M$, súmese $\varepsilon$ a los $b_i$ con $i\notin D$. Los índices activos en $\xx$ pasan a ser $D$ y $-\cc$ es combinación de las $n$ filas independientes de $D$ con pesos positivos. Alrededor de ese parámetro, $\Sol_{\cc}(b)=\{A_D^{-1}b_D\}$, cuyo módulo es $\norm{A_D^{-1}}$. Se concluye haciendo $\varepsilon\to0$.
+\end{proof}
+
+\begin{ejemplo}[Estable por separado, inestable a la vez]\label{e:techo}
+Sea maximizar $x_2$ sujeto a $x_2\le0$, $x_1+x_2\le0$, $-x_1+x_2\le0$, con solución única $\xx=(0,0)$.
+\begin{itemize}
+\item Si solo cambian los costes, la solución no se mueve: $\lip\Sol_{\bb}=0$.
+\item Si solo cambian los límites, $\lip\Sol_{\cc}=\sqrt5$.
+\item Si cambian ambos, $\lip\Sol=+\infty$. Al relajar en $\varepsilon$ los dos últimos límites aparece un techo plano de anchura $2\varepsilon$, y una inclinación $\eta$ del objetivo, tan pequeña como se quiera, lleva la solución de un extremo al otro.
+\end{itemize}
+Aquí $\{1\}\in\M$ tiene un solo elemento y $n=2$, de modo que falla NC. Estudiar por separado los límites y los costes no basta para garantizar estabilidad conjunta.
+\end{ejemplo}
+
+\begin{center}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Caso & ¿Cuándo es finito? & Valor \\
+\midrule
+Conjunto factible (1.\textsuperscript{a} parte) & Slater & $1/d(0,\conv\{a_i\}_{i\in I})$\\
+1. Cambian los límites & Slater & proposición \ref{p:caso1}\\
+2. Cambian los costes & solución única & $0$\\
+3. Cambian ambos & Nürnberger & $\max_{D\in\M}\norm{A_D^{-1}}$\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{La fábrica, otra vez}
+
+La empresa de la primera parte minimiza $5x_1+4x_2$ con $2x_1+x_2\le100$, $x_1+x_2\ge30$, $0\le x_1\le40$ y $0\le x_2\le60$. El plan óptimo es $(0,30)$, con un coste de 120~€. Ahora las cotas se escriben como filas de $A$, para que también puedan cambiar. Los índices activos son la demanda mínima y $x_1\ge0$, y ambos forman el único KKT minimal.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[x=.42cm,y=.37cm,font=\footnotesize]
+\begin{scope}[shift={(0,-26)}]
+\fill[azul,opacity=.10] (0,30)--(4,26)--(12,26)--(12,38)--(0,38)--cycle;
+\draw[->,gray] (0,26)--(12.6,26); \draw[->,gray] (0,26)--(0,38.8);
+\foreach \k in {0,5,10} \node[below] at (\k,26) {\k};
+\foreach \k in {30,35} \node[left] at (0,\k) {\k};
+\draw[azul,thick] (0,30)--(4,26);
+\draw[naranja,thick,dashed] (0,35)--(9,26);
+\draw[->,azul,thick] (0,30)--(2.35,32.35);
+\draw[->,naranja,thick] (0,30)--(0,34.7);
+\fill[azul] (0,30) circle (2.2pt);
+\draw[azul,thick,fill=white] (2.5,32.5) circle (2.2pt);
+\fill[naranja] (0,35) circle (2.2pt);
+\node[azul,anchor=west] at (2.8,32.9) {válido más cercano: 3,54};
+\node[naranja,anchor=west] at (.3,35.9) {mejor plan nuevo: 5};
+\node[anchor=south,font=\small] at (6,39.2) {La demanda sube de 30 a 35};
+\node at (6,24) {Unidades de P1}; \node[rotate=90] at (-2.2,32) {Unidades de P2};
+\end{scope}
+\end{tikzpicture}\hfill
+\begin{tikzpicture}[x=.105cm,y=.0728cm,font=\footnotesize]
+\filldraw[azul,thick,fill opacity=.10] (0,30)--(30,0)--(40,0)--(40,20)--(20,60)--(0,60)--cycle;
+\draw[->,gray] (0,0)--(48,0); \draw[->,gray] (0,0)--(0,65);
+\foreach \k in {0,20,40} \node[below] at (\k,0) {\k};
+\foreach \k in {30,60} \node[left] at (0,\k) {\k};
+\draw[->,naranja,thick] (1.5,31.5) to[bend left=22] (30.6,2.5);
+\fill[azul] (0,30) circle (2.2pt); \fill[naranja] (30,0) circle (2.2pt);
+\node[naranja,anchor=west] at (6,42) {salto: 42,4};
+\node[anchor=south,font=\small] at (22,67) {El coste de P1 baja de 4 €};
+\node at (22,-10.2) {Unidades de P1};
+\end{tikzpicture}
+\caption{Izquierda: seguir siendo válido y seguir siendo óptimo exigen movimientos distintos. Derecha: con los límites quietos, el plan no cambia hasta que salta de golpe.}
+\end{figure}
+
+\paragraph{Cambian los límites.} $A_D^{-1}$ da $\lip\Sol_{\cc}=\sqrt5\approx2{,}236$, frente a $\lip\F=1$: mantener el mejor plan puede exigir más del doble de ajuste que mantener uno válido.\footnote{En la primera parte $\lip\F=0{,}7071$ porque las cotas se consideraban fijas y solo contaba la demanda. Al permitir que cambie también la cota $x_1\ge0$, el valor es 1.} Si solo sube la demanda, de 30 a 35, el plan válido más cercano está a $3{,}54$ unidades, pero el óptimo pasa a $(0,35)$, a 5 unidades, y el coste sube a 140~€.
+
+\paragraph{Cambian los costes.} El plan es la única solución óptima, luego el módulo es 0. El margen es $\rho=0{,}7071$ si cambian los dos costes a la vez; si solo baja el de P1, el plan aguanta mientras cueste más de 4~€. A 4,01~€ conviene $(0,30)$ y a 3,99~€ conviene $(30,0)$: dos céntimos dan la vuelta a toda la producción, aunque el coste total apenas cambia.
+
+\paragraph{Cambian ambos.} Se cumple NC y el módulo es también $\sqrt5$. Si los costes fueran iguales, el módulo sería infinito.
+
+\medskip
+Para quien decide, son dos avisos diferentes. El módulo indica cuánto habrá que reajustar si cambian los límites. El margen indica lo cerca que está el plan de dejar de ser el mejor si cambian los precios.
+
+\section{Comprobación numérica}
+
+La función \texttt{modulos\_solucion.m} calcula los tres casos. Las comprobaciones están en \texttt{comprobar\_segunda\_parte.m}, donde se verifica que la función:
+\begin{itemize}
+\item reproduce tres ejemplos publicados: los ejemplos 1 y 2 de \cite{calma} ($\sqrt{17}$ en ambos) y el ejemplo 3 de \cite{hoffman} ($\sqrt5/2$);
+\item es coherente con la simulación: en 60 problemas al azar, de 2 y 3 variables, una perturbación concreta alcanza el valor de la proposición \ref{p:caso1}, y ninguno de 3\,600 pares de límites al azar lo supera;
+\item con $\cc=0$ recupera la fórmula de la primera parte y, en los 21 problemas que cumplen NC, coinciden los casos 1 y 3;
+\item da un módulo infinito en el ejemplo \ref{e:techo}, donde el cociente entre salto y cambio pasa de 1 a 10 y a 100 al reducir la inclinación.
+\end{itemize}
+La simulación respalda la fórmula, pero no sustituye a la demostración. El código enumera subconjuntos de restricciones, así que solo sirve para problemas pequeños.
+
+\section{Qué es conocido y qué falta por contrastar}
+
+\begin{itemize}
+\item \textbf{Publicado:} los teoremas \ref{t:calma} y \ref{t:caso3}, y las definiciones de la sección 2.
+\item \textbf{Desarrollado aquí:} las demostraciones de los casos 1 y 2, el paso de la fórmula global de \cite{hoffman} a la local, el ejemplo \ref{e:techo} y el análisis de la fábrica. Son consecuencias bastante directas de resultados conocidos. No se ha encontrado la proposición \ref{p:caso1} enunciada así en los textos consultados, pero eso no permite afirmar que sea nueva.
+\item \textbf{Pendiente:} revisión de la demostración de la proposición \ref{p:caso1} por una persona especialista, y consulta directa de \cite{klatte} y \cite{argmin}, cuyos resultados se han tomado de su enunciado en \cite{calma} y \cite{cuadratico}.
+\end{itemize}
+
+Como continuación natural quedan el caso en que también cambia la matriz $A$ y el paso a problemas cuadráticos convexos, resuelto en \cite{cuadratico} para cambios en $c$ y $b$.
+
+\begin{thebibliography}{9}\small
+\bibitem{hoffman} J. Camacho, M. J. Cánovas, H. Gfrerer, J. Parra. \emph{Hoffman constant of the argmin mapping in linear optimization}. arXiv:2307.01034v2.
+\bibitem{klatte} M. J. Cánovas, D. Klatte, M. A. López, J. Parra. \emph{Metric regularity in convex semi-infinite optimization under canonical perturbations}. SIAM J. Optim. 18 (2007), 717--732.
+\bibitem{argmin} M. J. Cánovas, F. J. Gómez-Senent, J. Parra. \emph{On the Lipschitz modulus of the argmin mapping in linear semi-infinite optimization}. Set-Valued Anal. 16 (2008), 511--538.
+\bibitem{calma} M. J. Cánovas, A. Y. Kruger, M. A. López, J. Parra, M. A. Théra. \emph{Calmness modulus of linear semi-infinite programs}. arXiv:1310.5760.
+\bibitem{cuadratico} M. J. Cánovas, M. Fukushima, J. Parra. \emph{Lipschitz modulus of the argmin mapping in convex quadratic optimization}. arXiv:2511.11455 (2025).
+\bibitem{dontchev} M. J. Cánovas, A. L. Dontchev, M. A. López, J. Parra. \emph{Metric regularity of semi-infinite constraint systems}. Math. Program. 104 (2005), 329--346. Fórmula de la primera parte.
+\end{thebibliography}
+\end{document}

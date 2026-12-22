@@ -1,18 +1,18 @@
-# ¿Cuánto aguanta un presupuesto de medios?
+# Optimizar un presupuesto de medios
 
-Caso técnico que aplica el [módulo de Lipschitz](../../README.md) de mi TFG al reparto anual de un presupuesto de publicidad. Es un desarrollo personal posterior y no forma parte de la memoria.
+Esta es la versión sencilla, la que acompaña a la web. Para un problema con más variables y restricciones está el [caso técnico](../plan-medios-audiencias/README.md).
 
-> **Qué es real y qué no.** La rentabilidad, la saturación y el reparto de partida de cada canal salen de [Profit Ability 2](https://www.thinkbox.tv/research/thinkbox-research/profit-ability-2-the-new-business-case-for-advertising), un estudio con 141 marcas del Reino Unido. El importe total y la estacionalidad son los datos simulados de [Robyn](https://github.com/facebookexperimental/Robyn) (Meta). Los límites de negocio son hipótesis mías. La empresa del ejemplo no existe.
+Caso de optimización: repartir un presupuesto anual de publicidad entre cinco canales para obtener el mayor beneficio, y calcular qué hacer si lo recortan. Aplica el [módulo de Lipschitz](../../README.md) de mi TFG. Es un desarrollo personal posterior y no forma parte de la memoria.
+
+> **Qué es real y qué no.** La rentabilidad, la saturación y el reparto de partida de cada canal salen de [Profit Ability 2](https://www.thinkbox.tv/research/thinkbox-research/profit-ability-2-the-new-business-case-for-advertising), un estudio con 141 marcas del Reino Unido. El importe total sale de los datos simulados de [Robyn](https://github.com/facebookexperimental/Robyn) (Meta). La forma de las curvas y la banda del 30 % son decisiones mías. La empresa del ejemplo no existe.
 
 ## En un minuto
 
-Una empresa reparte 1,79 millones de euros entre cinco canales y cuatro trimestres. Con el plan aprobado llegan los imprevistos: recortan el presupuesto, un contrato sube su mínimo o tesorería limita un trimestre. Quien lo gestiona necesita saber tres cosas:
+1. **El mejor reparto.** Con 1,79 millones de euros, conviene subir televisión, buscadores y prensa, y bajar exterior y redes. Genera 3,47 millones de beneficio, 75.000 € más que el reparto de partida.
+2. **Si recortan el presupuesto.** De cada euro recortado, 81 céntimos salen de televisión y 19 de buscadores. La regla vale hasta un recorte del 22 %.
+3. **El coste de recortar.** Un 10 % menos de presupuesto quita un 8,4 % del beneficio, porque se eliminan los euros que menos rendían.
 
-1. **¿Cuánto hay que mover para que el plan siga siendo válido?** Con un recorte del 5 % basta con quitar esos 89.000 €.
-2. **¿Y para que vuelva a ser el mejor?** Algo más: 105.000 €, porque también conviene recolocar parte de lo que queda.
-3. **¿Y si las rentabilidades estimadas están mal?** Con un error típico del 20 % por canal, mantener el plan cuesta un 0,7 % del beneficio generado en el caso mediano y un 2,9 % en el percentil 95. Con un error del 40 %, un 2,3 % y un 6,4 %.
-
-![A la izquierda, inversión por canal con el reparto medio del estudio y con la propuesta. A la derecha, inversión que cambia ante cada imprevisto para que el plan sea válido y para que vuelva a ser el mejor.](figuras/caso-presupuesto.png)
+![A la izquierda, curva de beneficio de cada canal con su zona válida. A la derecha, conjunto factible en el plano de televisión y buscadores, antes y después de un recorte del 10 %.](figuras/caso-presupuesto.png)
 
 ## Datos por canal
 
@@ -31,67 +31,121 @@ Una empresa reparte 1,79 millones de euros entre cinco canales y cuatro trimestr
 
 **Contraste con otras fuentes.** [Google](https://economicimpact.google.com/methodology/) supone unos 2 $ de beneficio por dólar en sus anuncios, cerca del 2,29 de buscadores. [Nielsen](https://www.nielsen.com/news-center/2022/nielsen-report-finds-underspending-in-50-of-media-plans-jeopardizing-maximum-roi) discrepa en la televisión: atribuye a las redes sociales 1,7 veces su rentabilidad. Conviene recordar que Profit Ability 2 lo encargó Thinkbox, la asociación comercial de la televisión británica. Más abajo se mide cuánto cambia el plan si acierta Nielsen.
 
-## El problema
+## El problema de optimización
 
-Se busca el mayor beneficio a corto plazo con estas condiciones:
+**Función objetivo.** El beneficio total es lo que se invierte en cada canal por lo que rinde cada euro en ese canal:
 
-- **Presupuesto:** 1,79 millones de euros. El reparto medio del estudio hace de plan del año anterior.
-- **Canales:** cada uno puede variar un 30 % respecto al año anterior, el margen que [Meridian](https://developers.google.com/meridian/docs/user-guide/budget-optimization-scenarios) (Google) usa por defecto con presupuesto fijo.
-- **Contrato de televisión:** al menos el 90 % del año anterior.
-- **Tesorería:** ningún trimestre supera el 40 % del total.
-- **Presencia:** cada canal mantiene en cada trimestre al menos la mitad del gasto del año anterior.
+$$\max_{x}\ \sum_{i=1}^{5} x_i\, r_i(x_i)$$
 
-El plan propuesto genera 2,00 € de beneficio por euro, frente a 1,90 € con el reparto de partida: 177.000 € más.
+La rentabilidad $r_i$ no es fija: baja a medida que se invierte más. Por eso se trabaja con la curva de beneficio $f_i(x_i) = x_i\, r_i(x_i)$.
 
-## La media engaña: importa el último euro
+**Restricciones.** Las curvas entran como restricciones: el beneficio $z_i$ de un canal no puede superar lo que permite su curva.
 
-| Canal | Beneficio medio por euro | Beneficio del último euro | Decisión |
-| --- | --- | --- | --- |
-| Prensa | 2,74 | 2,64 | Sube hasta su máximo |
-| Buscadores | 2,29 | 1,61 | Casi igual |
-| Televisión | 1,82 | 1,60 | Sube un 12 % |
-| Redes sociales | 1,62 | 1,13 | Baja hasta su mínimo |
-| Exterior | 1,19 | 1,07 | Baja hasta su mínimo |
+$$\begin{aligned}
+\max_{x,z}\ & z_1 + z_2 + z_3 + z_4 + z_5 \\
+\text{sujeto a}\ & z_i \le f_i(x_i) \\
+& x_1 + x_2 + x_3 + x_4 + x_5 \le 1788 \\
+& 0{,}7\, x_i^0 \le x_i \le 1{,}3\, x_i^0
+\end{aligned}$$
 
-Buscadores rinde bastante más que televisión de media, pero está más cerca de saturarse. Por eso el siguiente euro vale casi lo mismo en los dos canales.
+Las cifras van en miles de euros y $x_i^0$ es el reparto de partida. La banda del 30 % es el margen que [Meridian](https://developers.google.com/meridian/docs/user-guide/budget-optimization-scenarios) (Google) usa por defecto con presupuesto fijo.
 
-## Qué pasa ante cada imprevisto
+**Por qué hace falta la banda.** Sin ella, el modelo multiplicaría por nueve la inversión en prensa y dejaría exterior a cero. Tan lejos del gasto observado, la curva es una suposición.
 
-| Imprevisto | Inversión que cambia para ser válido | Para volver a ser el mejor | Efecto en el beneficio generado |
-| --- | --- | --- | --- |
-| Presupuesto −5 % | 89.000 € | 105.000 € | −132.000 € |
-| Mínimo de exterior: del 70 % al 80 % del año anterior | 24.000 € | 24.000 € | −5.000 € |
-| Tope del cuarto trimestre −5 % | 48.000 € | 72.000 € | −15.000 € |
-| Todo a la vez | 113.000 € | 116.000 € | −151.000 € |
+## La curva de cada canal
 
-La inversión que cambia suma lo que sube y lo que baja en cada canal y trimestre. El efecto del recorte no descuenta los 89.000 € que se dejan de gastar.
+$$f_i(x) = k_i \log\left(1 + \frac{x}{S_i}\right)$$
 
-## ¿Y si cambian los datos menos seguros?
+- **$S_i$, la saturación:** cuanto menor es, antes se aplana la curva. Se fija para que $x_i^0/S_i$ sea el gasto semanal medio por marca del estudio dividido entre su punto de saturación.
+- **$k_i$, la altura:** se ajusta para que el reparto de partida rinda exactamente lo que indica el estudio.
+- **Rendimientos decrecientes:** el último euro rinde $f_i'(x) = k_i/(S_i + x)$, que baja siempre.
+
+| Canal | $k_i$ | $S_i$ | Partida | Mejor reparto | Beneficio | Rinde el último euro | Situación |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Televisión | 6.526 | 3.187 | 830 | **902** | 1.626 | 1,60 € | Libre |
+| Buscadores | 1.494 | 454 | 448 | **482** | 1.082 | 1,60 € | Libre |
+| Redes sociales | 709 | 299 | 313 | **219** | 389 | 1,37 € | En su mínimo |
+| Prensa | 3.361 | 1.188 | 78 | **102** | 276 | 2,61 € | En su máximo |
+| Exterior | 712 | 541 | 119 | **83** | 102 | 1,14 € | En su mínimo |
+
+## Cómo se justifica el reparto
+
+Si el último euro rindiera más en un canal que en otro, convendría moverlo. En el óptimo ya no queda nada que ganar: los canales libres rinden lo mismo en su último euro, $\lambda = 1{,}60$ €. Exterior y redes rinden menos, y por eso están en su mínimo. Prensa rinde más, y está en su máximo.
+
+Despejando sale una fórmula directa, recortada a la banda de cada canal:
+
+$$x_i = \frac{k_i}{\lambda} - S_i$$
+
+## El conjunto factible, en dos dimensiones
+
+- **Por canal** (gráfico izquierdo): los puntos válidos son los que quedan bajo la curva y dentro de la banda. El óptimo siempre está sobre la curva.
+- **Entre canales** (gráfico derecho): con prensa, exterior y redes en su límite, queda un plano de televisión y buscadores. La banda forma un rectángulo y el presupuesto lo corta en diagonal. La línea discontinua une repartos con el mismo beneficio y toca el conjunto en un solo punto: el óptimo.
+
+## Si recortan el presupuesto
+
+La diagonal se desplaza hacia dentro y el óptimo se mueve con ella. Cada canal libre baja en proporción a su $k_i$:
+
+$$\frac{dx_i}{dB} = \frac{k_i}{\sum_{j\ \text{libre}} k_j}$$
+
+Son **0,81** para televisión y **0,19** para buscadores.
+
+| Recorte | Televisión | Buscadores | Resto | Beneficio | Rinde el último euro |
+| --- | --- | --- | --- | --- | --- |
+| 5 % (89) | −73 | −17 | 0 | −144 (−4,1 %) | 1,63 € |
+| 10 % (179) | −145 | −33 | 0 | −291 (−8,4 %) | 1,66 € |
+| 20 % (358) | −291 | −67 | 0 | −592 (−17,0 %) | 1,72 € |
+| 25 % (447) | −321 | −126 | 0 | −750 (−21,6 %) | 1,85 € |
+
+En miles de euros. El beneficio no descuenta lo que se deja de gastar.
+
+- **¿Por qué más de televisión?** Su curva se aplana más despacio: al quitarle dinero, su último euro apenas se encarece. El de buscadores sube enseguida.
+- **¿Por qué no de exterior y redes, que rinden menos?** Ya están en su mínimo. Si ese mínimo se pudiera negociar, sería lo primero que recortar.
+- **¿Y a partir del 22 %?** La televisión llega a su mínimo y el resto sale solo de buscadores. Cada euro recortado pasa a costar más.
+- **¿Cuánto importa acertar?** Con un recorte del 10 %, quitarlo todo de televisión solo pierde 1.200 € más. Quitarlo todo de buscadores pierde 26.000 € más y además incumple su mínimo.
+
+## Si un canal rinde menos de lo previsto
+
+| Rinde un 20 % menos | Cómo se recoloca | Beneficio que se recupera |
+| --- | --- | --- |
+| Televisión | −120 en televisión, +100 en buscadores, +20 en redes | 23 |
+| Buscadores | −158 en buscadores, +158 en televisión | 26 |
+| Prensa, exterior o redes | No se mueve nada | 0 |
+
+En miles de euros. En los tres últimos no cambia el reparto: exterior y redes ya están en su mínimo, y prensa sigue siendo el canal más rentable.
+
+## ¿Y si los datos de partida fallan?
 
 | Datos de partida | Televisión | Exterior | Prensa | Buscadores | Redes | Beneficio perdido por no cambiar el plan |
 | --- | --- | --- | --- | --- | --- | --- |
-| Los del estudio | 929 | 83 | 102 | 455 | 219 | |
-| Los canales se saturan con la mitad de gasto | 954 | 83 | 102 | 430 | 219 | 0,1 % |
-| Se saturan con el doble | 857 | 83 | 102 | 527 | 219 | 0,2 % |
-| Redes rinde 1,7 veces la televisión (Nielsen) | 747 | 83 | 102 | 583 | 274 | 3,7 % |
+| Los del estudio | 902 | 83 | 102 | 482 | 219 | |
+| Los canales se saturan con la mitad de gasto | 947 | 83 | 102 | 437 | 219 | 0,1 % |
+| Se saturan con el doble | 804 | 83 | 102 | 580 | 219 | 0,2 % |
+| Redes rinde 1,7 veces la televisión (Nielsen) | 581 | 142 | 102 | 583 | 380 | 4,6 % |
 
-Cifras en miles de euros. En la última fila se baja la rentabilidad de la televisión y se mantiene la de redes. El plan depende poco de la saturación y mucho más de la rentabilidad de la televisión: ese es el dato que convendría medir primero, por ejemplo con un experimento geográfico.
+En la última fila se baja la rentabilidad de la televisión y se mantiene la de redes. Con un error típico del 20 % en todas las rentabilidades, mantener el plan cuesta un 0,8 % del beneficio en el caso mediano y un 3,3 % en el percentil 95. Con un 40 %, un 2,5 % y un 7,5 %.
 
-## Detalle técnico
+El dato que convendría medir primero es la rentabilidad de la televisión, por ejemplo con un experimento geográfico.
 
-- **Variables.** $x \in \mathbb{R}^{20}$, gasto por canal y trimestre. Se maximiza $\sum_j k_j \log(1 + x_j/s_j)$ sujeto a $Ax \le b$. El óptimo es único y se comprueban sus condiciones KKT.
-- **Calibración.** La escala $s_j$ hace que el uso medio de cada canal, $x_j/s_j$, sea el gasto semanal medio por marca del estudio dividido entre su punto de saturación. La constante $k_j$ se ajusta para que el reparto de partida rinda lo que indica el estudio. La forma logarítmica es una elección mía.
-- **Módulo de los repartos válidos.** Es el del TFG, $1/d(0,\mathrm{conv}\lbrace a_i\rbrace)$ sobre las restricciones activas, y vale **3,63**. Si varios límites cambian a la vez, cada uno 1.000 € como mucho, basta mover el plan 3.630 € en distancia euclídea.
-- **Módulo del mejor reparto.** Vale **4,81**. Como la función es estrictamente cóncava, el óptimo es derivable respecto a los límites (Fiacco, 1976) y el módulo es la norma de esa derivada.
-- **Error en las rentabilidades.** 1.000 sorteos con error lognormal independiente por canal.
-- **Comprobaciones.** El reparto de partida reproduce las rentabilidades del estudio, las derivadas coinciden con diferencias finitas, 500 repartos válidos al azar no mejoran la propuesta, 500 cambios al azar no superan el módulo y un peor caso lo alcanza.
+## Relación con el TFG
+
+- **Módulo de los repartos válidos: 2,24.** Es el del TFG, $1/d(0,\mathrm{conv}\lbrace a_i\rbrace)$ sobre las restricciones activas. Si los límites cambian 1.000 € como mucho, basta mover el plan 2.240 € en distancia euclídea para que siga siendo válido.
+- **Módulo del mejor reparto: 3,76.** Es lo que hay que moverlo para que vuelva a ser el mejor. Como las curvas son estrictamente cóncavas, el óptimo es derivable respecto a los límites (Fiacco, 1976) y el módulo es la norma de esa derivada.
+
+## Comprobaciones
+
+`comprobar.m` se detiene si algo falla:
+
+- El reparto de partida reproduce las rentabilidades del estudio.
+- La fórmula directa coincide con `fmincon` sobre el problema completo, con las curvas como restricciones, para cuatro presupuestos.
+- Se cumplen las condiciones KKT y 500 repartos válidos al azar no mejoran el óptimo.
+- Las derivadas coinciden con diferencias finitas y los dos módulos se alcanzan en su peor caso.
 
 ## Límites
 
 - Son promedios de grandes marcas británicas entre 2021 y 2023. Una empresa concreta, o el mercado español, puede ser muy distinta.
 - Solo cuenta el beneficio a corto plazo. A dos años el estudio da más peso a la televisión (5,94) y a la prensa (6,36).
 - El gasto medio por marca supone que todas usan todos los canales. Si no es así, los canales menos usados estarían más saturados de lo que se supone aquí.
-- No se modelan efectos entre canales ni el arrastre de un trimestre a otro.
+- No se modelan efectos entre canales ni el reparto dentro del año.
 - Los módulos son medidas locales: valen cerca del plan estudiado.
 
 ## Ejecutar

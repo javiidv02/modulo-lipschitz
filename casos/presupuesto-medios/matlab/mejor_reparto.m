@@ -1,30 +1,26 @@
-function r = mejor_reparto(p, b, k)
-%MEJOR_REPARTO  Reparto con más beneficio para unos límites b y una respuesta k.
-%   El problema es cóncavo: el óptimo es único y se comprueba con las
-%   condiciones KKT, no solo con el aviso del optimizador.
+function r = mejor_reparto(p, total, k)
+%MEJOR_REPARTO  Reparto de "total" con más beneficio, para unas curvas k.
+%
+%   maximizar  z_1 + ... + z_5
+%   sujeto a   z_i <= f_i(x_i),  suma de x_i <= total,  minimo <= x <= maximo
+%
+%   En el óptimo todos los canales sin límite rinden lo mismo en su último
+%   euro (lambda). Despejando: x_i = k_i/lambda - S_i, recortado a sus límites.
 
-    op = optimoptions('fmincon', 'Algorithm', 'interior-point', 'Display', 'none', ...
-        'SpecifyObjectiveGradient', true, 'HessianFcn', @(x, ~) hess(x, p, k), ...
-        'OptimalityTolerance', 1e-10, 'ConstraintTolerance', 1e-10, 'StepTolerance', 1e-14, ...
-        'MaxIterations', 1000);
-    x0 = p.anterior;
-    [x, ~, salida, ~, mult] = fmincon(@(x) objetivo(x, p, k), x0, p.A, b, [], [], zeros(20, 1), [], [], op);
-    assert(salida > 0, 'Sin solución (código %d)', salida);
+    assert(total > sum(p.minimo) && total < sum(p.maximo), 'El total no cabe entre los límites');
+    x = @(l) min(max(k/l - p.S, p.minimo), p.maximo);
+    [~, gmin] = beneficio(p.maximo, p, k);  [~, gmax] = beneficio(p.minimo, p, k);
+    r.lambda = fzero(@(l) sum(x(l)) - total, [min(gmin) max(gmax)], optimset('TolX', 1e-14));
+    r.x = x(r.lambda);
 
-    [v, g] = beneficio(x, p, k);
-    residuo = norm(-g + p.A'*mult.ineqlin - mult.lower, inf);
-    assert(residuo < 1e-4 && max(p.A*x - b) < 1e-5, 'No se cumplen las condiciones KKT');
+    % Condiciones KKT: el problema es cóncavo, así que garantizan el óptimo
+    [f, g] = beneficio(r.x, p, k);
+    enMin = r.x <= p.minimo + 1e-9;  enMax = r.x >= p.maximo - 1e-9;  libre = ~enMin & ~enMax;
+    assert(abs(sum(r.x) - total) < 1e-8 && r.lambda > 0);
+    assert(all(abs(g(libre) - r.lambda) < 1e-9) && all(g(enMin) <= r.lambda + 1e-9) ...
+        && all(g(enMax) >= r.lambda - 1e-9), 'No se cumplen las condiciones KKT');
 
-    assert(min(x) > 1e-2, 'Un gasto llega a cero: ese límite tendría que estar en A');
-    r.x = x;  r.beneficio = v;  r.mult = mult.ineqlin;
-    r.activas = find(mult.ineqlin > 1e-3 & b - p.A*x < 1e-2);
-    r.holgura = b - p.A*x;
-end
-
-function [f, g] = objetivo(x, p, k)
-    [v, dv] = beneficio(x, p, k);  f = -v;  g = -dv;
-end
-
-function H = hess(x, p, k)
-    [~, ~, h] = beneficio(x, p, k);  H = diag(-h);
+    r.z = f;  r.beneficio = sum(f);  r.libre = libre;
+    r.mult = [r.lambda; (r.lambda - g).*enMin; (g - r.lambda).*enMax];
+    r.activas = find(r.mult > 1e-6);
 end

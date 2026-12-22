@@ -1,7 +1,7 @@
-function [v, g, h] = beneficio(x, p, k)
-%BENEFICIO  Beneficio que genera la publicidad antes de restar su coste (miles
-%   de euros), con su gradiente y la diagonal de su hessiana.
-    v = sum(k .* log(1 + x./p.escala));
-    g = k ./ (p.escala + x);
-    h = -k ./ (p.escala + x).^2;
+function [f, g, h] = beneficio(x, p, k)
+%BENEFICIO  Beneficio de cada canal antes de restar la inversión (miles de euros),
+%   rentabilidad del último euro (derivada) y segunda derivada.
+    f = k .* log(1 + x./p.S);
+    g = k ./ (p.S + x);
+    h = -k ./ (p.S + x).^2;
 end
