@@ -50,7 +50,7 @@ Fabricar una unidad de P1 cuesta 5 € y una de P2, 4 €. Se quiere gastar lo m
 3. El módulo es el inverso de esa distancia.
 
 $$
-\mathrm{lip}\, F(\bar b, \bar x) = \frac{1}{d\left(0,\ \mathrm{conv}\lbrace a_i : i \in I_b(\bar x) \rbrace\right)}
+\mathrm{lip}~F(\bar b, \bar x) = \frac{1}{d\left(0,\ \mathrm{conv}\lbrace a_i : i \in I_b(\bar x) \rbrace\right)}
 $$
 
 La fórmula es un teorema de Cánovas, Dontchev, López y Parra (2005). El trabajo explica la teoría necesaria, la lleva a MATLAB y la aplica al caso de la fábrica. El desarrollo está en el capítulo 2 de la memoria.
