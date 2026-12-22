@@ -1,7 +1,7 @@
-%% Comprueba que el código reproduce los resultados de la memoria
+%% Comprueba los resultados de la memoria y de los ejemplos sencillos
 % Se detiene con un error si alguno no coincide.
 
-igual = @(a, b) assert(all(abs(a(:) - b(:)) < 1e-4), 'No coincide con la memoria');
+igual = @(a, b) assert(all(abs(a(:) - b(:)) < 1e-4), 'No coincide con el valor esperado');
 
 % Capítulo 3: la fábrica
 A = [2 1; -1 -1];  b = [100; -30];  lb = [0; 0];  ub = [40; 60];
@@ -19,6 +19,18 @@ igual(teorico.plan, [16.8831; 15.5844]);
 igual(teorico.activas, [3; 4]);
 igual(teorico.distancia, 0.8705);
 igual(teorico.modulo, 1.1488);
+
+% Ejemplos sencillos de marketing (no están en la memoria)
+presupuesto = modulo_lipschitz([-40; -30], [1 1; 0 -1], [10; -3], [0; 0]);
+igual(presupuesto.plan, [7; 3]);
+igual(presupuesto.valor, -370);
+igual(presupuesto.activas, [1; 2]);
+igual(presupuesto.modulo, sqrt(5));
+
+alcance = modulo_lipschitz([100; 200], [-3 -4], -60, [0; 3]);
+igual(alcance.plan, [16; 3]);
+igual(alcance.valor, 2200);
+igual(alcance.modulo, 1/5);
 
 % El módulo es un máximo: con cambios pequeños al azar en los límites, el
 % ajuste necesario nunca lo supera, y en algún caso se queda muy cerca.

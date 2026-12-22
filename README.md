@@ -32,6 +32,24 @@ Fabricar una unidad de P1 cuesta 5 € y una de P2, 4 €. Se quiere gastar lo m
 
 **Qué no dice.** Indica cuánto hay que moverse para volver a cumplir las condiciones, no cuál es el nuevo plan más barato. Ese sería fabricar 35 unidades de P2, por 140 €. Además, es una medida local: vale para cambios pequeños alrededor del plan estudiado.
 
+## Otros dos ejemplos sencillos, de marketing
+
+La fórmula solo mira los límites del plan, así que sirve igual para una campaña. Los datos de estos ejemplos son inventados y no forman parte de la memoria.
+
+**Repartir un presupuesto** (`ejemplo_presupuesto.m`). Hay 10.000 € para buscadores (40 contactos por cada 1.000 €) y redes sociales (30 contactos), con un mínimo de 3.000 € en redes. El mejor reparto es 7.000 € y 3.000 €, con 370 contactos. El módulo es √5 ≈ 2,24.
+
+| Límite que cambia en 1.000 € | Reparto válido más cercano | Distancia (miles de €) |
+| --- | --- | --- |
+| Baja el presupuesto | 6.000 € y 3.000 € | 1 |
+| Sube el mínimo en redes | 6.000 € y 4.000 € | 1,41 |
+| Las dos cosas a la vez | 5.000 € y 4.000 € | 2,24 |
+
+Dos recortes pequeños que coinciden obligan a un ajuste mayor que cualquiera de ellos por separado. El módulo mide ese peor caso.
+
+**Llegar a un mínimo de público** (`ejemplo_alcance.m`). Una campaña debe sumar 60.000 impactos. Un día en redes consigue 3.000 y cuesta 100 €; uno de vídeo, 4.000 y 200 €. Ya hay 3 días de vídeo contratados. Lo más barato son 16 días en redes y 3 de vídeo, por 2.200 €. El módulo es 0,2 días por cada 1.000 impactos: pedir 5.000 más exige mover el plan 1 como mínimo.
+
+Los módulos de ejemplos distintos no se comparan entre sí, porque cada uno tiene sus unidades.
+
 ## Vocabulario
 
 | Término | En palabras sencillas |
@@ -60,9 +78,11 @@ La fórmula es un teorema de Cánovas, Dontchev, López y Parra (2005). El traba
 Hace falta MATLAB con Optimization Toolbox (probado en R2021a). Desde la carpeta `matlab`:
 
 ```matlab
-caso_produccion   % el ejemplo de la fábrica
-ejemplo_teorico   % el ejemplo del capítulo 2
-comprobar         % verifica que los resultados coinciden con la memoria
+caso_produccion       % el ejemplo de la fábrica
+ejemplo_teorico       % el ejemplo del capítulo 2
+ejemplo_presupuesto   % reparto entre dos canales
+ejemplo_alcance       % campaña con alcance mínimo
+comprobar             % verifica los resultados de la memoria y de los ejemplos
 ```
 
 | Archivo | Contenido |
@@ -70,11 +90,13 @@ comprobar         % verifica que los resultados coinciden con la memoria
 | `matlab/modulo_lipschitz.m` | Función que calcula el plan, las restricciones activas y el módulo |
 | `matlab/caso_produccion.m` | Caso de la fábrica (capítulo 3) |
 | `matlab/ejemplo_teorico.m` | Ejemplo teórico (capítulo 2) |
+| `matlab/ejemplo_presupuesto.m` | Ejemplo sencillo: reparto de un presupuesto |
+| `matlab/ejemplo_alcance.m` | Ejemplo sencillo: campaña con alcance mínimo |
 | `matlab/comprobar.m` | Comprobación de resultados, con 300 cambios al azar en los límites |
 | `matlab/dibujar_figura.m` | Genera la figura de esta página |
 | `memoria/` | Memoria del TFG en PDF |
 
-El código es una versión ordenada del que aparece en la memoria y da los mismos resultados.
+El código de la fábrica y del ejemplo teórico es una versión ordenada del que aparece en la memoria y da los mismos resultados.
 
 ## Referencias
 
