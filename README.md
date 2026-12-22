@@ -50,6 +50,10 @@ Dos recortes pequeños que coinciden obligan a un ajuste mayor que cualquiera de
 
 Los módulos de ejemplos distintos no se comparan entre sí, porque cada uno tiene sus unidades.
 
+## Un caso más completo: presupuesto anual de medios
+
+[¿Cuánto aguanta un presupuesto de medios?](casos/presupuesto-medios/README.md) reparte 1,79 millones de euros entre cinco canales y cuatro trimestres. Usa rentabilidades publicadas por canal y calcula cuánto hay que cambiar si recortan el presupuesto, sube un mínimo o las rentabilidades están mal estimadas. Es un desarrollo posterior al TFG.
+
 ## Vocabulario
 
 | Término | En palabras sencillas |
@@ -94,6 +98,7 @@ comprobar             % verifica los resultados de la memoria y de los ejemplos
 | `matlab/ejemplo_alcance.m` | Ejemplo sencillo: campaña con alcance mínimo |
 | `matlab/comprobar.m` | Comprobación de resultados, con 300 cambios al azar en los límites |
 | `matlab/dibujar_figura.m` | Genera la figura de esta página |
+| `casos/presupuesto-medios/` | Caso de presupuesto de medios, con sus datos, código y comprobaciones |
 | `memoria/` | Memoria del TFG en PDF |
 
 El código de la fábrica y del ejemplo teórico es una versión ordenada del que aparece en la memoria y da los mismos resultados.
